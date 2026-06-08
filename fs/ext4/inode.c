@@ -1539,7 +1539,8 @@ static int ext4_journalled_write_end(struct file *file,
 	int partial = 0;
 	unsigned from, to;
 	int size_changed = 0;
-	int inline_data = ext4_has_inline_data(inode);
+	int inline_data = ext4_has_inline_data(inode) &&
+			  ext4_test_inode_state(inode, EXT4_STATE_MAY_INLINE_DATA);
 	bool verity = ext4_verity_in_progress(inode);
 
 	trace_android_fs_datawrite_end(inode, pos, len);
