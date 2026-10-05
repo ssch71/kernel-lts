@@ -10750,6 +10750,9 @@ SYSCALL_DEFINE5(perf_event_open,
 		err = perf_allow_kernel(&attr);
 		if (err)
 			return err;
+	} else if ((attr.sample_type & PERF_SAMPLE_CALLCHAIN) &&
+		   !attr.exclude_callchain_kernel && perf_allow_kernel(&attr)) {
+		attr.exclude_callchain_kernel = 1;
 	}
 
 	if (attr.namespaces) {
