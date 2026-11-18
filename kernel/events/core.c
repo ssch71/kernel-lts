@@ -9712,6 +9712,8 @@ static struct perf_cpu_context __percpu *find_pmu_context(int ctxn)
 
 static void free_pmu_context(struct pmu *pmu)
 {
+	int cpu;
+
 	/*
 	 * Static contexts such as perf_sw_context have a global lifetime
 	 * and may be shared between different PMUs. Avoid freeing them
@@ -9719,6 +9721,9 @@ static void free_pmu_context(struct pmu *pmu)
 	 */
 	if (pmu->task_ctx_nr > perf_invalid_context)
 		return;
+
+	for_each_possible_cpu(cpu)
+		hrtimer_cancel(&per_cpu_ptr(pmu->pmu_cpu_context, cpu)->hrtimer);
 
 	free_percpu(pmu->pmu_cpu_context);
 }
