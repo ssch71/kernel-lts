@@ -2792,7 +2792,7 @@ static int ip6_dst_gc(struct dst_ops *ops)
 	int rt_max_size = net->ipv6.sysctl.ip6_rt_max_size;
 	int rt_elasticity = net->ipv6.sysctl.ip6_rt_gc_elasticity;
 	int rt_gc_timeout = net->ipv6.sysctl.ip6_rt_gc_timeout;
-	unsigned long rt_last_gc = net->ipv6.ip6_rt_last_gc;
+	unsigned long rt_last_gc = READ_ONCE(net->ipv6.ip6_rt_last_gc);
 	int entries;
 
 	entries = dst_entries_get_fast(ops);
@@ -2803,8 +2803,12 @@ static int ip6_dst_gc(struct dst_ops *ops)
 	    entries <= rt_max_size)
 		goto out;
 
-	net->ipv6.ip6_rt_gc_expire++;
-	fib6_run_gc(net->ipv6.ip6_rt_gc_expire, net, true);
+	if (entries > rt_max_size) {
+		net->ipv6.ip6_rt_gc_expire++;
+		fib6_run_gc(net->ipv6.ip6_rt_gc_expire, net, true);
+	} else if (!fib6_try_run_gc(net, rt_min_interval)) {
+		goto out;
+	}
 	entries = dst_entries_get_slow(ops);
 	if (entries < ops->gc_thresh)
 		net->ipv6.ip6_rt_gc_expire = rt_gc_timeout>>1;
