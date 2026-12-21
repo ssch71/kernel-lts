@@ -1,0 +1,29 @@
+name: Auto tag & release
+on:
+  push:
+    branches: [android-4.19-lts]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 300
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --tags --force
+          git log --format='%H %s' -300 | grep -E '^[0-9a-f]+ Linux 4\.19\.[0-9]+$' | while read -r sha subj; do
+            ver="${subj#Linux }"
+            [ "${ver##*.}" -ge 332 ] || continue
+            tag="v$ver"
+            if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              git tag "$tag" "$sha"
+              git push origin "$tag"
+            fi
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --verify-tag --title "$ver" --notes "Unofficial $ver CVE backports"
+          done
